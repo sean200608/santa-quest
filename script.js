@@ -1,6 +1,6 @@
 // ==========================================
 // SANTA CLAUS INTERACTIVE QUEST - MAIN SCRIPT
-// Premium festive web experience with 6 screens
+// Premium festive web experience with 6 strict steps, no scroll
 // ==========================================
 
 /* ==========================================
@@ -64,13 +64,13 @@ const CONFIG = {
         // Screen 6: Final Celebration
         screen6: {
             title: 'HAPPY NEW YEAR / Шинэ оны мэнд хүргэе!',
-            subtitleTemplate: (name) => {
+            subtitleTemplate: (name, lang) => {
                 const subtitles = {
-                    mn: `${name}, Happy New Year! / ${name}, Шинэ оны мэнд хүргэе!`,
+                    mn: `${name}, Happy New Year! / Шинэ оны мэнд хүргэе!`,
                     en: `Happy New Year, ${name}! / Merry Christmas!`,
                     au: `Happy New Year, legend! / G'day ${name}, hope you had a ripper year!`
                 };
-                return subtitles[name?.toLowerCase().includes('australian') || name?.includes('mate') || name?.includes("G'day") ? 'au' : lang === 'au' ? 'au' : 'mn'] || subtitles.en;
+                return subtitles[lang] || subtitles.en;
             },
             subtitleDefault: 'HAPPY NEW YEAR!',
             restart: 'Play Again / Энэ боловсрол'
@@ -155,26 +155,27 @@ function showScreen(screenNumber) {
 
     allScreens.forEach((screen, index) => {
         screen.classList.remove('active');
-        screen.classList.add('hidden');
     });
 
     // Show the target screen
-    const targetScreen = document.getElementById(`screen${screenNumber}`);
-    if (targetScreen) {
-        targetScreen.classList.add('active');
-        targetScreen.classList.remove('hidden');
+    if (screenNumber >= 1 && screenNumber <= 6) {
+        const targetScreen = document.getElementById(`screen${screenNumber}`);
+        if (targetScreen) {
+            targetScreen.classList.add('active');
+        }
     }
 
     state.currentScreen = screenNumber;
 }
 
 // ==========================================
-// SCREEN 1: LANGUAGE SELECTION
+// INITIALIZE SCREEN 1 (Language Selection)
 // ==========================================
 function initScreen1() {
-    // Remove any existing click listeners by re-attaching
+    // Remove existing click listeners and re-attach
     elements.langButtons.forEach(btn => {
-        btn.replaceWith(btn.cloneNode(true));
+        const newBtn = btn.cloneNode(true);
+        btn.parentNode.replaceChild(newBtn, btn);
     });
     elements.langButtons = document.querySelectorAll('.lang-btn');
 
@@ -209,10 +210,12 @@ function initScreen2() {
     elements.nameHint.textContent = '';
     elements.nameInput.classList.remove('name-shake');
 
-    elements.submitName.replaceWith(elements.submitName.cloneNode(true));
-    const newSubmitName = document.getElementById('submitName');
+    // Re-attach submit button
+    const newBtn = elements.submitName.cloneNode(true);
+    elements.submitName.parentNode.replaceChild(newBtn, elements.submitName);
+    const freshSubmitName = document.getElementById('submitName');
 
-    newSubmitName.addEventListener('click', () => {
+    freshSubmitName.addEventListener('click', () => {
         const name = elements.nameInput.value.trim();
 
         if (!name) {
@@ -228,22 +231,31 @@ function initScreen2() {
         userName = name;
         state.userName = name;
 
+        // Update screen 2 title with personalized text
+        const titleElement = document.getElementById('screen2Title');
+        if (titleElement) {
+            titleElement.textContent = `${CONFIG.translations.screen2.title} (${name})`;
+        }
+
         // Transition to screen 3
         showScreen(3);
 
         // Update screen 3 title with personal greeting
-        const titleElement = document.getElementById('screen3Title');
-        if (lang === 'au') {
-            titleElement.textContent = `G'day ${name}! What's your name, mate?`;
-        } else {
-            titleElement.textContent = `${name}, this is for you...`;
+        const screen3Title = document.getElementById('screen3Title');
+        if (screen3Title) {
+            if (lang === 'au') {
+                screen3Title.textContent = `G'day ${name}! What's your name, mate?`;
+            } else {
+                screen3Title.textContent = `${name}, this is for you...`;
+            }
         }
     });
 
     // Allow pressing Enter to submit
     elements.nameInput.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
-            elements.submitName.click();
+            const freshSubmit = document.getElementById('submitName');
+            if (freshSubmit) freshSubmit.click();
         }
     });
 }
@@ -254,10 +266,12 @@ function initScreen2() {
 function initScreen3() {
     // Update title based on language
     const titleElement = document.getElementById('screen3Title');
-    if (lang === 'au') {
-        titleElement.textContent = `G'day ${userName}! What's your name, mate?`;
-    } else {
-        titleElement.textContent = `${userName}, this is for you...`;
+    if (titleElement) {
+        if (lang === 'au') {
+            titleElement.textContent = `G'day ${userName}! What's your name, mate?`;
+        } else {
+            titleElement.textContent = `${userName}, this is for you...`;
+        }
     }
 
     // Handle video player
@@ -271,12 +285,16 @@ function initScreen3() {
     }
 
     // Continue to screen 4
-    continue3.replaceWith(continue3.cloneNode(true));
     const newContinue3 = document.getElementById('continue3');
+    if (newContinue3) {
+        const cloned = newContinue3.cloneNode(true);
+        newContinue3.parentNode.replaceChild(cloned, newContinue3);
+        const freshContinue3 = document.getElementById('continue3');
 
-    newContinue3.addEventListener('click', () => {
-        showScreen(4);
-    });
+        freshContinue3.addEventListener('click', () => {
+            showScreen(4);
+        });
+    }
 }
 
 // ==========================================
@@ -308,7 +326,8 @@ function initScreen4() {
     // Handle code submission
     const newSubmitCode = document.getElementById('submitCode');
     if (newSubmitCode) {
-        newSubmitCode.replaceWith(newSubmitCode.cloneNode(true));
+        const cloned = newSubmitCode.cloneNode(true);
+        newSubmitCode.parentNode.replaceChild(cloned, newSubmitCode);
         const freshSubmitCode = document.getElementById('submitCode');
 
         freshSubmitCode.addEventListener('click', () => {
@@ -316,7 +335,7 @@ function initScreen4() {
             enteredCode = code;
 
             // Check code - case-insensitive and trimmed
-            if (code.toString().trim().toLowerCase() === CONFIG.secretCode.toLowerCase()) {
+            if (code.toLowerCase().trim() === CONFIG.secretCode.toLowerCase()) {
                 // Correct code - go to screen 5
                 showScreen(5);
 
@@ -333,18 +352,20 @@ function initScreen4() {
             } else {
                 // Wrong code - show warning and shake
                 codeInput.classList.add('name-shake');
-                const wrongMsg = document.getElementById('wrongMsg');
-                if (wrongMsg) {
-                    wrongMsg.textContent = CONFIG.translations.screen4.wrongCode;
-                    wrongMsg.style.display = 'block';
-                }
+                const wrongMsg = document.createElement('p');
+                wrongMsg.id = 'wrongMsg';
+                wrongMsg.textContent = CONFIG.translations.screen4.wrongCode;
+                wrongMsg.style.color = '#ff6b6b';
+                wrongMsg.style.marginTop = '1rem';
+                wrongMsg.style.fontSize = '0.9rem';
+                codeInput.parentNode.appendChild(wrongMsg);
 
                 // Remove shake after animation
                 setTimeout(() => {
                     codeInput.classList.remove('name-shake');
                     const wrongMsg = document.getElementById('wrongMsg');
                     if (wrongMsg) {
-                        wrongMsg.style.display = 'none';
+                        wrongMsg.remove();
                     }
                 }, 400);
             }
@@ -354,8 +375,8 @@ function initScreen4() {
     // Allow pressing Enter to submit
     codeInput.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
-            const freshSubmitCode = document.getElementById('submitCode');
-            if (freshSubmitCode) freshSubmitCode.click();
+            const freshSubmit = document.getElementById('submitCode');
+            if (freshSubmit) freshSubmit.click();
         }
     });
 }
@@ -379,7 +400,8 @@ function initScreen5() {
     // Continue to screen 6
     const newContinue5 = document.getElementById('continue5');
     if (newContinue5) {
-        newContinue5.replaceWith(newContinue5.cloneNode(true));
+        const cloned = newContinue5.cloneNode(true);
+        newContinue5.parentNode.replaceChild(cloned, newContinue5);
         const freshContinue5 = document.getElementById('continue5');
 
         freshContinue5.addEventListener('click', () => {
@@ -416,7 +438,8 @@ function setupFinalScreen() {
     // Restart button handler
     const newRestartBtn = document.getElementById('restartBtn');
     if (newRestartBtn) {
-        newRestartBtn.replaceWith(newRestartBtn.cloneNode(true));
+        const cloned = newRestartBtn.cloneNode(true);
+        newRestartBtn.parentNode.replaceChild(cloned, newRestartBtn);
         const freshRestartBtn = document.getElementById('restartBtn');
 
         freshRestartBtn.addEventListener('click', () => {
@@ -447,9 +470,13 @@ function createConfetti() {
     const canvasWidth = canvas.width;
     const canvasHeight = canvas.height;
 
+    // Make canvas fill the screen
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+
     // Confetti pieces
-    const colors = [var(--gold), var(--red), var(--green), var(--white), var(--bg-start)];
-    const confettiCount = 100;
+    const colors = ['#ffd93d', '#ff6b6b', '#4ecdc4', '#ffffff', '#071324'];
+    const confettiCount = 150;
 
     const confetti = [];
 
@@ -460,8 +487,8 @@ function createConfetti() {
         const left = Math.random() * (canvasWidth - width);
         const opacity = Math.random() * 0.8 + 0.2;
         const rotation = Math.random() * 360;
-        const fallSpeed = Math.random() * 10 + 5;
-        const drift = (Math.random() - 0.5) * 10;
+        const fallSpeed = Math.random() * 15 + 5;
+        const drift = (Math.random() - 0.5) * 20;
 
         confetti.push({
             type,
@@ -494,7 +521,8 @@ function createConfetti() {
             ctx.save();
             ctx.translate(piece.left + piece.width / 2, piece.top + piece.height / 2);
             ctx.rotate(piece.rotation * Math.PI / 180);
-            ctx.fillStyle = `rgba(${piece.opacity * 255}, ${piece.opacity * 255}, ${piece.opacity * 255}, ${piece.opacity})`;
+            ctx.globalAlpha = piece.opacity;
+            ctx.fillStyle = piece.opacity > 0.5 ? '#ffd93d' : '#ff6b6b';
             ctx.fillRect(-piece.width / 2, -piece.height / 2, piece.width, piece.height);
             ctx.restore();
         });
@@ -516,7 +544,8 @@ function init() {
     // Initialize screen 1
     initScreen1();
 
-    // Language selection listeners
+    // Language selection listeners (will be re-attached in initScreen1)
+    // Initial attachment
     elements.langButtons.forEach(btn => {
         btn.addEventListener('click', () => {
             const lang = btn.dataset.lang;
