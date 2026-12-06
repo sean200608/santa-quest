@@ -4,175 +4,114 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Santa Claus Interactive Quest</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Montserrat:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <!-- Background elements -->
+    <div class="aurora"></div>
+    <div class="garland" id="garland"></div>
+    <div class="winter-bg" id="winterBg"></div>
+    <canvas id="snowCanvas"></canvas>
+    <canvas id="confettiCanvas"></canvas>
+
     <div id="app">
         <!-- Screen 1: Language Selection -->
-        <div id="screen1" class="screen active">
-            <div class="header-card">
-                <div class="header-icon">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="40" height="40">
-                        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L9.09 8.26L12 2Z"/>
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2ZM12 15.38L12.59 19.95L15.5 21.74L19 18.05L21.36 14.5L17 11.5L15.5 13.58L12 10.22L8.5 13.58L7 11.5L3 14.5L0.64 18.05L4 21.74L7.5 19.95L8 15.38L12 12L12 15.38Z"/>
-                    </svg>
+        <div id="step1" class="step active">
+            <div class="card">
+                <div class="santa-header">
+                    <div class="santa-icon">🎅</div>
+                    <h1 class="santa-title">SANTA CLAUS</h1>
                 </div>
-                <h1>SANTA CLAUS</h1>
-                <hr class="header-divider">
-            </div>
-
-            <div class="screen-title">Choose your language / Хэлээ сонгоно уу</div>
-
-            <div class="language-buttons">
-                <button class="lang-btn mongolia" data-lang="mn">Монгол хэл</button>
-                <button class="lang-btn english" data-lang="en">English</button>
-                <button class="lang-btn australian" data-lang="au">Australian English</button>
+                <h2>Choose your language / Хэлээ сонгоно уу</h2>
+                <div class="btn-group">
+                    <button class="btn-lang" data-lang="mn">Монгол хэл</button>
+                    <button class="btn-lang" data-lang="en">English</button>
+                    <button class="btn-lang" data-lang="au">Australian English</button>
+                </div>
             </div>
         </div>
 
         <!-- Screen 2: Name Input -->
-        <div id="screen2" class="screen">
-            <div class="header-card">
-                <div class="header-icon">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="40" height="40">
-                        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L9.09 8.26L12 2Z"/>
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2ZM12 15.38L12.59 19.95L15.5 21.74L19 18.05L21.36 14.5L17 11.5L15.5 13.58L12 10.22L8.5 13.58L7 11.5L3 14.5L0.64 18.05L4 21.74L7.5 19.95L8 15.38L12 12L12 15.38Z"/>
-                    </svg>
+        <div id="step2" class="step">
+            <div class="card">
+                <div class="santa-header">
+                    <div class="santa-icon">🎅</div>
+                    <h1 class="santa-title">SANTA CLAUS</h1>
                 </div>
-                <h1>SANTA CLAUS</h1>
-                <hr class="header-divider">
-            </div>
-
-            <div class="screen-title" id="screen2Title">Enter your name / [Имяг útga]</div>
-
-            <div class="name-input-container">
+                <h2 id="step2Title">Enter your name / [Имяг útga]</h2>
+                <p class="desc">Santa wants to know who you are!</p>
                 <input type="text" id="nameInput" placeholder="Type your name...">
-                <button id="submitName" class="btn-submit">Submit / Сагсаад</button>
+                <div class="error-msg" id="nameError"></div>
+                <button class="btn-primary" id="submitName">Submit / Сагсаад</button>
             </div>
-
-            <p id="nameHint" class="name-hint"></p>
         </div>
 
         <!-- Screen 3: Video with Cipher -->
-        <div id="screen3" class="screen">
-            <div class="header-card">
-                <div class="header-icon">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="40" height="40">
-                        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L9.09 8.26L12 2Z"/>
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2ZM12 15.38L12.59 19.95L15.5 21.74L19 18.05L21.36 14.5L17 11.5L15.5 13.58L12 10.22L8.5 13.58L7 11.5L3 14.5L0.64 18.05L4 21.74L7.5 19.95L8 15.38L12 12L12 15.38Z"/>
-                    </svg>
+        <div id="step3" class="step">
+            <div class="card">
+                <div class="santa-header">
+                    <div class="santa-icon">🎅</div>
+                    <h1 class="santa-title">SANTA CLAUS</h1>
                 </div>
-                <h1>SANTA CLAUS</h1>
-                <hr class="header-divider">
-            </div>
-
-            <div class="screen-title" id="screen3Title"></div>
-
-            <div class="video-container">
-                <video id="videoPlayer" controls playsinline class="video-player"></video>
-                <div id="videoPlaceholder" class="video-placeholder">
-                    <div class="play-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="60" height="60">
-                            <path d="M8 5v14l11-7z"/>
-                        </svg>
+                <h2 id="step3Title"></h2>
+                <p class="desc">A personal message from Santa...</p>
+                <div class="video-box">
+                    <video id="videoPlayer" controls playsinline></video>
+                    <div id="videoPlaceholder" class="video-placeholder">
+                        <div class="play-circle">▶</div>
+                        <div>Video coming soon / Видео скоро появится</div>
                     </div>
-                    <span>Video coming soon / Видео скоро появится</span>
                 </div>
+                <button class="btn-primary" id="continue3">Continue / Ишлэлtee</button>
             </div>
-
-            <button id="continue3" class="btn-continue">Continue / Ишлэлtee</button>
         </div>
 
         <!-- Screen 4: Secret Code Input -->
-        <div id="screen4" class="screen">
-            <div class="header-card">
-                <div class="header-icon">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="40" height="40">
-                        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L9.09 8.26L12 2Z"/>
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2ZM12 15.38L12.59 19.95L15.5 21.74L19 18.05L21.36 14.5L17 11.5L15.5 13.58L12 10.22L8.5 13.58L7 11.5L3 14.5L0.64 18.05L4 21.74L7.5 19.95L8 15.38L12 12L12 15.38Z"/>
-                    </svg>
+        <div id="step4" class="step">
+            <div class="card">
+                <div class="santa-header">
+                    <div class="santa-icon">🎅</div>
+                    <h1 class="santa-title">SANTA CLAUS</h1>
                 </div>
-                <h1>SANTA CLAUS</h1>
-                <hr class="header-divider">
+                <h2>ENTER CODE / НУУЦ КОД ОРУУЛАНУУ</h2>
+                <p class="desc">The secret code is hidden in the video!</p>
+                <input type="text" id="codeInput" class="code-input" placeholder="Enter code..." maxlength="10">
+                <div class="error-msg" id="codeError"></div>
+                <button class="btn-secondary" id="hintBtn">Hint / Тусламж</button>
+                <div class="hint-box" id="hintBox"></div>
+                <button class="btn-primary" id="submitCode">Submit / Сагсаад</button>
             </div>
-
-            <div class="screen-title">ENTER CODE / НУУЦ КОД ОРУУЛАНУУ</div>
-
-            <div class="code-input-container">
-                <input type="text" id="codeInput" placeholder="Enter secret code..." maxlength="10">
-                <button id="submitCode" class="btn-submit">Submit / Сагсаад</button>
-            </div>
-
-            <div id="hintContainer" class="hint-container" style="display: none;">
-                <div class="hint-box">
-                    <div class="hint-icon">
-                        <svg viewBox="0 0 24 24" fill="currentColor" width="30" height="30">
-                            <path d="M11 11h2v2h-2v-2ZM11 7h2v4h-2V7ZM11 3h2v2h-2V3ZM3 11h2v2H3v-2ZM3 7h2v4H3V7V3H3v4ZM7 3h2v2H7V3ZM7 11h2v2H7v-2ZM7 7h2v4H7V7ZM15 11h2v2h-2v-2ZM15 7h2v4h-2V7ZM15 3h2v2h-2V3ZM19 11h2v2h-2v-2ZM19 7h2v4h-2V7ZM19 3h2v2h-2V3Z"/>
-                        </svg>
-                    </div>
-                    <p id="hintText" class="hint-text"></p>
-                </div>
-            </div>
-
-            <button id="continue4" class="btn-continue">Continue / Ишлэлtee</button>
         </div>
 
         <!-- Screen 5: Present Location -->
-        <div id="screen5" class="screen">
-            <div class="header-card">
-                <div class="header-icon">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="40" height="40">
-                        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L9.09 8.26L12 2Z"/>
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2ZM12 15.38L12.59 19.95L15.5 21.74L19 18.05L21.36 14.5L17 11.5L15.5 13.58L12 10.22L8.5 13.58L7 11.5L3 14.5L0.64 18.05L4 21.74L7.5 19.95L8 15.38L12 12L12 15.38Z"/>
-                    </svg>
+        <div id="step5" class="step">
+            <div class="card">
+                <div class="santa-header">
+                    <div class="santa-icon">🎅</div>
+                    <h1 class="santa-title">SANTA CLAUS</h1>
                 </div>
-                <h1>SANTA CLAUS</h1>
-                <hr class="header-divider">
-            </div>
-
-            <div class="screen-title" id="screen5Title"></div>
-
-            <div class="present-card" id="presentCard">
-                <div class="present-inner">
-                    <svg viewBox="0 0 200 250" fill="currentColor" width="180" height="220">
-                        <path d="M100 50 C100 20 150 20 150 50 C150 120 100 120 100 50 Z" fill="#ff6b6b"/>
-                        <path d="M150 50 L150 150 L100 150 Z" fill="#ff8c42"/>
-                        <circle cx="100" cy="80" r="15" fill="#ffd93d"/>
-                        <circle cx="150" cy="80" r="15" fill="#ffd93d"/>
-                        <path d="M100 150 L100 200 L150 200 L150 150 Z" fill="#ff6b6b"/>
-                        <path d="M100 200 L100 230 L0 230 L0 250 L100 250 L100 200 Z" fill="#ff8c42"/>
-                        <line x1="80" y1="100" x2="120" y2="100" stroke="#fff" stroke-width="2"/>
-                        <line x1="100" y1="80" x2="100" y2="120" stroke="#fff" stroke-width="2"/>
-                    </path>
+                <h2 id="step5Title"></h2>
+                <div class="location-card">
+                    <div class="location-text" id="locationText"></div>
                 </div>
-                <div class="present-label" id="presentLabel"></div>
+                <button class="btn-primary" id="continue5">Continue / Ишлэлtee</button>
             </div>
-
-            <button id="continue5" class="btn-continue">Continue / Ишлэлtee</button>
         </div>
 
         <!-- Screen 6: Final Celebration -->
-        <div id="screen6" class="screen">
-            <div class="header-card">
-                <div class="header-icon">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="40" height="40">
-                        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L9.09 8.26L12 2Z"/>
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2ZM12 15.38L12.59 19.95L15.5 21.74L19 18.05L21.36 14.5L17 11.5L15.5 13.58L12 10.22L8.5 13.58L7 11.5L3 14.5L0.64 18.05L4 21.74L7.5 19.95L8 15.38L12 12L12 15.38Z"/>
-                    </svg>
+        <div id="step6" class="step">
+            <div class="card">
+                <div class="santa-header">
+                    <div class="santa-icon">🎅</div>
+                    <h1 class="santa-title">SANTA CLAUS</h1>
                 </div>
-                <h1>SANTA CLAUS</h1>
-                <hr class="header-divider">
+                <h2 class="hny-title" id="step6Title"></h2>
+                <p class="desc" id="finalMessage"></p>
+                <button class="btn-primary" id="restartBtn">Play Again / Энэ боловсрол</button>
             </div>
-
-            <div class="screen-title" id="screen6Title"></div>
-
-            <div class="confetti-canvas">
-                <canvas id="confettiCanvas"></canvas>
-            </div>
-
-            <div class="final-message" id="finalMessage"></div>
-
-            <button id="restartBtn" class="btn-restart">Play Again / Энэ боловсрол</button>
         </div>
     </div>
 

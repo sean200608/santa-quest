@@ -8,8 +8,8 @@
    ========================================== */
 body {
     font-family: 'Plus Jakarta Sans', sans-serif;
-    background: var(--bg-start);
-    color: var(--text-primary);
+    background: #071324;
+    color: #f8fafc;
     min-height: 100vh;
     overflow: hidden; /* NO SCROLL - kiosk mode */
     margin: 0;
@@ -141,9 +141,9 @@ body {
     position: absolute;
     width: 50px;
     height: 60px;
-    background: var(--glass-bg);
+    background: rgba(13, 27, 52, 0.72);
     backdrop-filter: blur(8px);
-    border: 1px solid var(--glass-border);
+    border: 1px solid rgba(255, 215, 110, 0.42);
     border-radius: 6px;
     margin-left: 15px;
     margin-bottom: 15px;
@@ -155,9 +155,9 @@ body {
     position: absolute;
     width: 70px;
     height: 50px;
-    background: var(--glass-bg);
+    background: rgba(13, 27, 52, 0.72);
     backdrop-filter: blur(8px);
-    border: 1px solid var(--glass-border);
+    border: 1px solid rgba(255, 215, 110, 0.42);
     border-radius: 8px;
     display: flex;
     align-items: flex-end;

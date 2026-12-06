@@ -1,84 +1,70 @@
 // ==========================================
 // SANTA CLAUS INTERACTIVE QUEST - MAIN SCRIPT
-// Premium festive web experience with 6 strict steps, no scroll
+// 6-step kiosk mode, strict step-by-step navigation
 // ==========================================
 
 /* ==========================================
    CONFIGURATION OBJECT
    ========================================== */
-// All configurable data in one place - easily editable
 const CONFIG = {
-    // Secret code to unlock the present (case-insensitive, trimmed)
     secretCode: '2026',
-
-    // Video source - when set, will be used instead of placeholder
-    videoSrc: '',
-
-    // Translations for all 3 languages
+    videoSrc: '', // Set to 'video.mp4' when you add the file
     translations: {
-        // Screen 1: Language Selection
         screen1: {
             title: 'Choose your language / Хэлээ сонгоно уу',
             mongolian: 'Монгол хэл',
             english: 'English',
             australian: 'Australian English'
         },
-
-        // Screen 2: Name Input
         screen2: {
             title: 'Enter your name / [Имяг útga]',
+            desc: 'Santa wants to know who you are!',
             hintRequired: 'Please enter your name / Нэрээ оруулна уу',
             hintEmpty: 'Name cannot be empty! / Нэр бичнэ үү!',
             submit: 'Submit / Сагсаад'
         },
-
-        // Screen 3: Video with Cipher
         screen3: {
-            titlePersonal: (name) => `${name}, this is for you...`,
+            titlePersonal: (name, lang) => {
+                if (lang === 'au') return `G'day ${name}! What's your name, mate?`;
+                if (lang === 'mn') return `${name}, та надад хэн бэ?`;
+                return `${name}, this is for you...`;
+            },
             titleDefault: 'Video coming soon / Видео скоро появится',
+            desc: 'A personal message from Santa...',
             continue: 'Continue / Ишлэлtee'
         },
-
-        // Screen 4: Secret Code Input
         screen4: {
             title: 'ENTER CODE / НУУЦ КОД ОРУУЛАНУУ',
-            hintTitle: 'Hint / Эсвэл албан',
+            desc: 'The secret code is hidden in the video!',
+            hintTitle: 'Hint / Тусламж',
             hintSubmit: 'Submit / Сагсаад',
             wrongCode: 'Incorrect code! / Буруу код! / Wrong code!',
-            correctCode: 'Correct code! / Хуулийн код н засварлагдсан!'
+            correctCode: 'Correct code! / Зөв код!'
         },
-
-        // Screen 5: Present Location
         screen5: {
             titlePresent: (lang) => {
-                const titles = {
-                    mn: 'Your Present in... / Нүүргäänд эсэн...',
-                    en: 'Your Present in...',
-                    au: "G'day! Your Present is waiting at..."
-                };
-                return titles[lang] || titles.en;
+                if (lang === 'au') return "G'day! Your Present is waiting at...";
+                if (lang === 'mn') return 'Таны бэлэг энд байна...';
+                return 'Your Present in...';
             },
             continue: 'Continue / Ишлэлtee'
         },
-
-        // Screen 6: Final Celebration
         screen6: {
             title: 'HAPPY NEW YEAR / Шинэ оны мэнд хүргэе!',
             subtitleTemplate: (name, lang) => {
-                const subtitles = {
-                    mn: `${name}, Happy New Year! / Шинэ оны мэнд хүргэе!`,
-                    en: `Happy New Year, ${name}! / Merry Christmas!`,
-                    au: `Happy New Year, legend! / G'day ${name}, hope you had a ripper year!`
-                };
-                return subtitles[lang] || subtitles.en;
+                if (lang === 'au') return `Happy New Year, legend! G'day ${name}, hope you had a ripper year!`;
+                if (lang === 'mn') return `${name}, Шинэ оны мэнд хүргэе! Happy New Year!`;
+                return `Happy New Year, ${name}! Merry Christmas!`;
             },
-            subtitleDefault: 'HAPPY NEW YEAR!',
             restart: 'Play Again / Энэ боловсрол'
         }
     },
-
-    // Hint texts for each language
     hints: {
+        mn: 'Look under the Christmas tree!',
+        en: 'Look under the Christmas tree!',
+        au: "Look under the Christmas tree, mate!"
+    },
+    locationTexts: {
         mn: 'Look under the Christmas tree!',
         en: 'Look under the Christmas tree!',
         au: "Look under the Christmas tree, mate!"
@@ -89,7 +75,7 @@ const CONFIG = {
 // STATE MANAGEMENT
 // ==========================================
 let state = {
-    currentScreen: 1,
+    currentStep: 1,
     selectedLanguage: null,
     userName: null,
     enteredCode: null
@@ -99,366 +85,142 @@ let state = {
 // DOM ELEMENTS CACHING
 // ==========================================
 const elements = {
-    // Screen 1
-    screen1: document.getElementById('screen1'),
-    langButtons: document.querySelectorAll('.lang-btn'),
+    // Step 1
+    langButtons: document.querySelectorAll('.btn-lang'),
 
-    // Screen 2
-    screen2: document.getElementById('screen2'),
+    // Step 2
     nameInput: document.getElementById('nameInput'),
     submitName: document.getElementById('submitName'),
-    nameHint: document.getElementById('nameHint'),
+    nameError: document.getElementById('nameError'),
+    step2Title: document.getElementById('step2Title'),
 
-    // Screen 3
-    screen3: document.getElementById('screen3'),
-    screen3Title: document.getElementById('screen3Title'),
+    // Step 3
+    step3Title: document.getElementById('step3Title'),
     videoPlayer: document.getElementById('videoPlayer'),
     videoPlaceholder: document.getElementById('videoPlaceholder'),
     continue3: document.getElementById('continue3'),
 
-    // Screen 4
-    screen4: document.getElementById('screen4'),
+    // Step 4
     codeInput: document.getElementById('codeInput'),
     submitCode: document.getElementById('submitCode'),
-    hintContainer: document.getElementById('hintContainer'),
-    hintText: document.getElementById('hintText'),
-    continue4: document.getElementById('continue4'),
+    hintBtn: document.getElementById('hintBtn'),
+    hintBox: document.getElementById('hintBox'),
+    codeError: document.getElementById('codeError'),
 
-    // Screen 5
-    screen5: document.getElementById('screen5'),
-    screen5Title: document.getElementById('screen5Title'),
-    presentCard: document.getElementById('presentCard'),
-    presentLabel: document.getElementById('presentLabel'),
+    // Step 5
+    step5Title: document.getElementById('step5Title'),
+    locationText: document.getElementById('locationText'),
     continue5: document.getElementById('continue5'),
 
-    // Screen 6
-    screen6: document.getElementById('screen6'),
-    screen6Title: document.getElementById('screen6Title'),
+    // Step 6
+    step6Title: document.getElementById('step6Title'),
     finalMessage: document.getElementById('finalMessage'),
-    confettiCanvas: document.getElementById('confettiCanvas'),
-    restartBtn: document.getElementById('restartBtn')
+    restartBtn: document.getElementById('restartBtn'),
+
+    // All steps
+    allSteps: document.querySelectorAll('.step')
 };
 
 // ==========================================
-// SCREEN TRANSITION HELPER
+// HELPER FUNCTIONS
 // ==========================================
-function showScreen(screenNumber) {
-    // Hide all screens
-    const allScreens = [
-        elements.screen1,
-        elements.screen2,
-        elements.screen3,
-        elements.screen4,
-        elements.screen5,
-        elements.screen6
-    ];
-
-    allScreens.forEach((screen, index) => {
-        screen.classList.remove('active');
+function showStep(stepNumber) {
+    elements.allSteps.forEach(step => {
+        step.classList.remove('active');
     });
 
-    // Show the target screen
-    if (screenNumber >= 1 && screenNumber <= 6) {
-        const targetScreen = document.getElementById(`screen${screenNumber}`);
-        if (targetScreen) {
-            targetScreen.classList.add('active');
-        }
+    const targetStep = document.getElementById(`step${stepNumber}`);
+    if (targetStep) {
+        targetStep.classList.add('active');
     }
 
-    state.currentScreen = screenNumber;
+    state.currentStep = stepNumber;
 }
 
-// ==========================================
-// INITIALIZE SCREEN 1 (Language Selection)
-// ==========================================
-function initScreen1() {
-    // Remove existing click listeners and re-attach
-    elements.langButtons.forEach(btn => {
-        const newBtn = btn.cloneNode(true);
-        btn.parentNode.replaceChild(newBtn, btn);
-    });
-    elements.langButtons = document.querySelectorAll('.lang-btn');
-
-    elements.langButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const lang = btn.dataset.lang;
-            selectedLanguage = lang;
-
-            // Update UI - add active class
-            elements.langButtons.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-
-            // Transition to screen 2
-            showScreen(2);
-
-            // Set name input placeholder based on language
-            const placeholders = {
-                mn: 'Type your name... / Нэрээ оруулаа...',
-                en: 'Type your name...',
-                au: "G'day mate, what's your name?"
-            };
-            elements.nameInput.placeholder = placeholders[lang] || placeholders.en;
-        });
-    });
+function getTranslations() {
+    return CONFIG.translations;
 }
 
-// ==========================================
-// SCREEN 2: NAME INPUT
-// ==========================================
-function initScreen2() {
-    // Clear previous hint
-    elements.nameHint.textContent = '';
-    elements.nameInput.classList.remove('name-shake');
-
-    // Re-attach submit button
-    const newBtn = elements.submitName.cloneNode(true);
-    elements.submitName.parentNode.replaceChild(newBtn, elements.submitName);
-    const freshSubmitName = document.getElementById('submitName');
-
-    freshSubmitName.addEventListener('click', () => {
-        const name = elements.nameInput.value.trim();
-
-        if (!name) {
-            // Shake the input
-            elements.nameInput.classList.add('name-shake');
-            elements.nameHint.textContent = CONFIG.translations.screen2.hintEmpty;
-            elements.nameInput.addEventListener('animationend', () => {
-                elements.nameInput.classList.remove('name-shake');
-            }, { once: true });
-            return;
-        }
-
-        userName = name;
-        state.userName = name;
-
-        // Update screen 2 title with personalized text
-        const titleElement = document.getElementById('screen2Title');
-        if (titleElement) {
-            titleElement.textContent = `${CONFIG.translations.screen2.title} (${name})`;
-        }
-
-        // Transition to screen 3
-        showScreen(3);
-
-        // Update screen 3 title with personal greeting
-        const screen3Title = document.getElementById('screen3Title');
-        if (screen3Title) {
-            if (lang === 'au') {
-                screen3Title.textContent = `G'day ${name}! What's your name, mate?`;
-            } else {
-                screen3Title.textContent = `${name}, this is for you...`;
-            }
-        }
-    });
-
-    // Allow pressing Enter to submit
-    elements.nameInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            const freshSubmit = document.getElementById('submitName');
-            if (freshSubmit) freshSubmit.click();
-        }
-    });
-}
-
-// ==========================================
-// SCREEN 3: VIDEO WITH CIPHER
-// ==========================================
-function initScreen3() {
-    // Update title based on language
-    const titleElement = document.getElementById('screen3Title');
-    if (titleElement) {
-        if (lang === 'au') {
-            titleElement.textContent = `G'day ${userName}! What's your name, mate?`;
+function t(key, ...args) {
+    const translations = getTranslations();
+    // Navigate nested keys like 'screen2.title'
+    const parts = key.split('.');
+    let result = translations;
+    for (const part of parts) {
+        if (result && typeof result === 'object' && part in result) {
+            result = result[part];
         } else {
-            titleElement.textContent = `${userName}, this is for you...`;
+            return key;
         }
     }
-
-    // Handle video player
-    if (CONFIG.videoSrc) {
-        videoPlayer.src = CONFIG.videoSrc;
-        videoPlayer.style.display = 'block';
-        videoPlaceholder.style.display = 'none';
-    } else {
-        videoPlayer.style.display = 'none';
-        videoPlaceholder.style.display = 'block';
+    // If it's a function, call it with args
+    if (typeof result === 'function') {
+        return result(...args);
     }
-
-    // Continue to screen 4
-    const newContinue3 = document.getElementById('continue3');
-    if (newContinue3) {
-        const cloned = newContinue3.cloneNode(true);
-        newContinue3.parentNode.replaceChild(cloned, newContinue3);
-        const freshContinue3 = document.getElementById('continue3');
-
-        freshContinue3.addEventListener('click', () => {
-            showScreen(4);
-        });
-    }
+    return result;
 }
 
 // ==========================================
-// SCREEN 4: SECRET CODE INPUT
+// SNOW ANIMATION (CANVAS)
 // ==========================================
-function initScreen4() {
-    // Update title
-    const titleElement = document.getElementById('screen4Title');
-    if (titleElement) {
-        titleElement.textContent = CONFIG.translations.screen4.title;
+function initSnow() {
+    const canvas = document.getElementById('snowCanvas');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
     }
 
-    // Handle hint button
-    const hintBtn = document.querySelector('.hint-btn');
-    if (hintBtn) {
-        hintBtn.addEventListener('click', () => {
-            if (hintContainer.style.display === 'none' || hintContainer.style.display === '') {
-                hintContainer.style.display = 'flex';
-                setTimeout(() => hintContainer.classList.add('active'), 10);
-            } else {
-                hintContainer.classList.remove('active');
-                setTimeout(() => {
-                    hintContainer.style.display = 'none';
-                }, 300);
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const snowflakes = [];
+    const flakeCount = 80;
+
+    for (let i = 0; i < flakeCount; i++) {
+        snowflakes.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            radius: Math.random() * 3 + 1,
+            speedX: (Math.random() - 0.5) * 1.5,
+            speedY: Math.random() * 1.5 + 0.5,
+            opacity: Math.random() * 0.6 + 0.3
+        });
+    }
+
+    function animateSnow() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        snowflakes.forEach(flake => {
+            flake.x += flake.speedX;
+            flake.y += flake.speedY;
+
+            // Wrap around
+            if (flake.y > canvas.height) {
+                flake.y = -10;
+                flake.x = Math.random() * canvas.width;
             }
+            if (flake.x > canvas.width) flake.x = 0;
+            if (flake.x < 0) flake.x = canvas.width;
+
+            ctx.beginPath();
+            ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+            ctx.fill();
         });
+
+        requestAnimationFrame(animateSnow);
     }
 
-    // Handle code submission
-    const newSubmitCode = document.getElementById('submitCode');
-    if (newSubmitCode) {
-        const cloned = newSubmitCode.cloneNode(true);
-        newSubmitCode.parentNode.replaceChild(cloned, newSubmitCode);
-        const freshSubmitCode = document.getElementById('submitCode');
-
-        freshSubmitCode.addEventListener('click', () => {
-            const code = codeInput.value.trim();
-            enteredCode = code;
-
-            // Check code - case-insensitive and trimmed
-            if (code.toLowerCase().trim() === CONFIG.secretCode.toLowerCase()) {
-                // Correct code - go to screen 5
-                showScreen(5);
-
-                // Update present location text based on language
-                const presentLabel = document.getElementById('presentLabel');
-                if (presentLabel) {
-                    const locationTitles = {
-                        mn: 'Look under the Christmas tree!',
-                        en: 'Look under the Christmas tree!',
-                        au: "Look under the Christmas tree, mate!"
-                    };
-                    presentLabel.textContent = CONFIG.hints[lang] || CONFIG.hints.en;
-                }
-            } else {
-                // Wrong code - show warning and shake
-                codeInput.classList.add('name-shake');
-                const wrongMsg = document.createElement('p');
-                wrongMsg.id = 'wrongMsg';
-                wrongMsg.textContent = CONFIG.translations.screen4.wrongCode;
-                wrongMsg.style.color = '#ff6b6b';
-                wrongMsg.style.marginTop = '1rem';
-                wrongMsg.style.fontSize = '0.9rem';
-                codeInput.parentNode.appendChild(wrongMsg);
-
-                // Remove shake after animation
-                setTimeout(() => {
-                    codeInput.classList.remove('name-shake');
-                    const wrongMsg = document.getElementById('wrongMsg');
-                    if (wrongMsg) {
-                        wrongMsg.remove();
-                    }
-                }, 400);
-            }
-        });
-    }
-
-    // Allow pressing Enter to submit
-    codeInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            const freshSubmit = document.getElementById('submitCode');
-            if (freshSubmit) freshSubmit.click();
-        }
-    });
+    animateSnow();
 }
 
 // ==========================================
-// SCREEN 5: PRESENT LOCATION
-// ==========================================
-function initScreen5() {
-    // Update title
-    const screen5Title = document.getElementById('screen5Title');
-    if (screen5Title) {
-        screen5Title.textContent = CONFIG.translations.screen5.titlePresent(lang);
-    }
-
-    // Update present label
-    const presentLabel = document.getElementById('presentLabel');
-    if (presentLabel) {
-        presentLabel.textContent = CONFIG.hints[lang] || CONFIG.hints.en;
-    }
-
-    // Continue to screen 6
-    const newContinue5 = document.getElementById('continue5');
-    if (newContinue5) {
-        const cloned = newContinue5.cloneNode(true);
-        newContinue5.parentNode.replaceChild(cloned, newContinue5);
-        const freshContinue5 = document.getElementById('continue5');
-
-        freshContinue5.addEventListener('click', () => {
-            showScreen(6);
-
-            // Setup final celebration
-            setupFinalScreen();
-        });
-    }
-}
-
-// ==========================================
-// SCREEN 6: FINAL CELEBRATION
-// ==========================================
-function setupFinalScreen() {
-    // Update title
-    const screen6Title = document.getElementById('screen6Title');
-    if (screen6Title) {
-        // Determine the appropriate subtitle based on language
-        let subtitle;
-        if (lang === 'au') {
-            subtitle = `Happy New Year, legend! / G'day, ripper year!`;
-        } else if (lang === 'mn') {
-            subtitle = `${userName}, Happy New Year! / Шинэ оны мэнд хүргэе!`;
-        } else {
-            subtitle = `Happy New Year, ${userName}! / Merry Christmas!`;
-        }
-        screen6Title.textContent = subtitle;
-    }
-
-    // Generate confetti
-    createConfetti();
-
-    // Restart button handler
-    const newRestartBtn = document.getElementById('restartBtn');
-    if (newRestartBtn) {
-        const cloned = newRestartBtn.cloneNode(true);
-        newRestartBtn.parentNode.replaceChild(cloned, newRestartBtn);
-        const freshRestartBtn = document.getElementById('restartBtn');
-
-        freshRestartBtn.addEventListener('click', () => {
-            // Reset state and go back to screen 1
-            selectedLanguage = null;
-            userName = null;
-            enteredCode = null;
-
-            // Reset language buttons
-            elements.langButtons.forEach(btn => btn.classList.remove('active'));
-
-            // Go to screen 1
-            showScreen(1);
-        });
-    }
-}
-
-// ==========================================
-// CONFETTI CANVAS ANIMATION
+// CONFETTI ANIMATION
 // ==========================================
 function createConfetti() {
     const canvas = document.getElementById('confettiCanvas');
@@ -467,103 +229,337 @@ function createConfetti() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const canvasWidth = canvas.width;
-    const canvasHeight = canvas.height;
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
 
-    // Make canvas fill the screen
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-
-    // Confetti pieces
-    const colors = ['#ffd93d', '#ff6b6b', '#4ecdc4', '#ffffff', '#071324'];
-    const confettiCount = 150;
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
 
     const confetti = [];
+    const confettiCount = 200;
+    const colors = ['#ffd166', '#ff4d4d', '#06d6a0', '#4cc9f0', '#fff'];
 
     for (let i = 0; i < confettiCount; i++) {
-        const type = Math.random() > 0.5 ? 'rect' : 'rect';
-        const width = Math.random() * 10 + 5;
-        const height = Math.random() * 10 + 5;
-        const left = Math.random() * (canvasWidth - width);
-        const opacity = Math.random() * 0.8 + 0.2;
-        const rotation = Math.random() * 360;
-        const fallSpeed = Math.random() * 15 + 5;
-        const drift = (Math.random() - 0.5) * 20;
-
         confetti.push({
-            type,
-            width,
-            height,
-            left,
-            top: -height,
-            opacity,
-            rotation,
-            fallSpeed,
-            drift
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height - canvas.height,
+            width: Math.random() * 8 + 4,
+            height: Math.random() * 8 + 4,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rotation: Math.random() * 360,
+            rotationSpeed: (Math.random() - 0.5) * 10,
+            speedY: Math.random() * 3 + 2,
+            speedX: (Math.random() - 0.5) * 3,
+            opacity: Math.random() * 0.5 + 0.5
         });
     }
 
-    function drawConfetti() {
-        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+    function animateConfetti() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         confetti.forEach((piece, index) => {
-            piece.top += piece.fallSpeed;
-            piece.left += piece.drift;
+            piece.y += piece.speedY;
+            piece.x += piece.speedX;
+            piece.rotation += piece.rotationSpeed;
 
-            if (piece.top > canvasHeight) {
-                // Reset confetti that fell off screen
-                piece.top = -piece.height;
-                piece.left = Math.random() * canvasWidth;
-                piece.rotation = Math.random() * 360;
-                piece.opacity = Math.random() * 0.8 + 0.2;
+            // Remove if off screen
+            if (piece.y > canvas.height + 20) {
+                piece.y = -20;
+                piece.x = Math.random() * canvas.width;
+                piece.opacity = Math.random() * 0.5 + 0.5;
             }
 
             ctx.save();
-            ctx.translate(piece.left + piece.width / 2, piece.top + piece.height / 2);
+            ctx.translate(piece.x, piece.y);
             ctx.rotate(piece.rotation * Math.PI / 180);
             ctx.globalAlpha = piece.opacity;
-            ctx.fillStyle = piece.opacity > 0.5 ? '#ffd93d' : '#ff6b6b';
+            ctx.fillStyle = piece.color;
             ctx.fillRect(-piece.width / 2, -piece.height / 2, piece.width, piece.height);
             ctx.restore();
         });
 
-        requestAnimationFrame(drawConfetti);
+        requestAnimationFrame(animateConfetti);
     }
 
-    // Start the animation
-    drawConfetti();
+    animateConfetti();
+}
+
+// ==========================================
+// WINTER BACKGROUND - TREE & HOUSES
+// ==========================================
+function initWinterBackground() {
+    const winterBg = document.getElementById('winterBg');
+    if (!winterBg) return;
+
+    // Create tree
+    const tree = document.createElement('div');
+    tree.className = 'tree';
+    tree.innerHTML = `
+        <div class="tree-star"></div>
+        <div class="tree-trunk"></div>
+    `;
+    winterBg.appendChild(tree);
+
+    // Create gifts
+    for (let i = 0; i < 4; i++) {
+        const gift = document.createElement('div');
+        gift.className = 'gift';
+        gift.style.left = `${50 + i * 40}px`;
+        gift.style.bottom = '15px';
+        winterBg.appendChild(gift);
+    }
+
+    // Create houses
+    for (let i = 0; i < 6; i++) {
+        const house = document.createElement('div');
+        house.className = 'house';
+        house.style.left = `${i * 18 + 5}%`;
+        house.style.bottom = '0';
+        winterBg.appendChild(house);
+    }
+}
+
+// ==========================================
+// GARLAND
+// ==========================================
+function initGarland() {
+    const garland = document.getElementById('garland');
+    if (!garland) return;
+
+    const bulbCount = Math.floor(window.innerWidth / 100) + 4;
+
+    for (let i = 0; i < bulbCount; i++) {
+        const bulb = document.createElement('div');
+        bulb.className = 'bulb';
+        garland.appendChild(bulb);
+    }
+}
+
+// ==========================================
+// STEP 1: LANGUAGE SELECTION
+// ==========================================
+function initStep1() {
+    elements.langButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const lang = btn.dataset.lang;
+            state.selectedLanguage = lang;
+
+            // Update UI
+            elements.langButtons.forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+
+            // Go to step 2
+            showStep(2);
+            initStep2();
+        });
+    });
+}
+
+// ==========================================
+// STEP 2: NAME INPUT
+// ==========================================
+function initStep2() {
+    // Clear previous
+    elements.nameInput.value = '';
+    elements.nameError.textContent = '';
+    elements.nameInput.classList.remove('shake');
+
+    // Update title
+    if (state.selectedLanguage === 'mn') {
+        elements.step2Title.textContent = 'Нэрээ оруулна уу / Enter your name';
+    } else if (state.selectedLanguage === 'au') {
+        elements.step2Title.textContent = "G'day mate, what's your name?";
+    } else {
+        elements.step2Title.textContent = 'Enter your name';
+    }
+
+    const submitName = elements.submitName;
+    submitName.onclick = null; // Remove old listeners
+    submitName.addEventListener('click', () => {
+        const name = elements.nameInput.value.trim();
+
+        if (!name) {
+            // Shake animation
+            elements.nameInput.classList.add('shake');
+            const errorMsg = state.selectedLanguage === 'mn' ? 'Нэр бичнэ үү!' :
+                           state.selectedLanguage === 'au' ? "Name can't be empty, mate!" :
+                           'Name cannot be empty!';
+            elements.nameError.textContent = errorMsg;
+
+            elements.nameInput.addEventListener('animationend', () => {
+                elements.nameInput.classList.remove('shake');
+            }, { once: true });
+            return;
+        }
+
+        state.userName = name;
+        showStep(3);
+        initStep3();
+    });
+
+    // Enter key support
+    elements.nameInput.onkeypress = (e) => {
+        if (e.key === 'Enter') submitName.click();
+    };
+}
+
+// ==========================================
+// STEP 3: VIDEO
+// ==========================================
+function initStep3() {
+    // Update title
+    if (elements.step3Title) {
+        elements.step3Title.textContent = t('screen3.titlePersonal', state.userName, state.selectedLanguage);
+    }
+
+    // Video handling
+    if (CONFIG.videoSrc) {
+        elements.videoPlayer.src = CONFIG.videoSrc;
+        elements.videoPlayer.style.display = 'block';
+        elements.videoPlaceholder.style.display = 'none';
+    } else {
+        elements.videoPlayer.style.display = 'none';
+        elements.videoPlaceholder.style.display = 'flex';
+    }
+
+    // Continue button
+    if (elements.continue3) {
+        elements.continue3.onclick = null;
+        elements.continue3.addEventListener('click', () => {
+            showStep(4);
+            initStep4();
+        });
+    }
+}
+
+// ==========================================
+// STEP 4: SECRET CODE
+// ==========================================
+function initStep4() {
+    // Clear
+    elements.codeInput.value = '';
+    elements.codeError.textContent = '';
+    elements.codeInput.classList.remove('shake');
+    elements.hintBox.classList.remove('active');
+
+    // Hint button
+    if (elements.hintBtn) {
+        elements.hintBtn.onclick = null;
+        elements.hintBtn.addEventListener('click', () => {
+            const hint = CONFIG.hints[state.selectedLanguage] || CONFIG.hints.en;
+            elements.hintBox.textContent = `💡 ${hint}`;
+            elements.hintBox.classList.add('active');
+        });
+    }
+
+    // Submit code
+    if (elements.submitCode) {
+        elements.submitCode.onclick = null;
+        elements.submitCode.addEventListener('click', () => {
+            const code = elements.codeInput.value.trim().toLowerCase();
+            state.enteredCode = code;
+
+            if (code === CONFIG.secretCode.toLowerCase()) {
+                showStep(5);
+                initStep5();
+            } else {
+                elements.codeInput.classList.add('shake');
+                const errorMsg = state.selectedLanguage === 'mn' ? 'Буруу код!' :
+                               state.selectedLanguage === 'au' ? 'Wrong code, mate!' :
+                               'Incorrect code!';
+                elements.codeError.textContent = errorMsg;
+
+                elements.codeInput.addEventListener('animationend', () => {
+                    elements.codeInput.classList.remove('shake');
+                }, { once: true });
+            }
+        });
+    }
+
+    // Enter key
+    elements.codeInput.onkeypress = (e) => {
+        if (e.key === 'Enter') {
+            const btn = document.getElementById('submitCode');
+            if (btn) btn.click();
+        }
+    };
+}
+
+// ==========================================
+// STEP 5: PRESENT LOCATION
+// ==========================================
+function initStep5() {
+    // Update title
+    if (elements.step5Title) {
+        elements.step5Title.textContent = t('screen5.titlePresent', state.selectedLanguage);
+    }
+
+    // Location text
+    const location = CONFIG.locationTexts[state.selectedLanguage] || CONFIG.locationTexts.en;
+    if (elements.locationText) {
+        elements.locationText.textContent = location;
+    }
+
+    // Continue
+    if (elements.continue5) {
+        elements.continue5.onclick = null;
+        elements.continue5.addEventListener('click', () => {
+            showStep(6);
+            initStep6();
+        });
+    }
+}
+
+// ==========================================
+// STEP 6: FINAL CELEBRATION
+// ==========================================
+function initStep6() {
+    // Title
+    if (elements.step6Title) {
+        elements.step6Title.textContent = 'HAPPY NEW YEAR';
+    }
+
+    // Final message with name
+    if (elements.finalMessage) {
+        elements.finalMessage.textContent = t('screen6.subtitleTemplate', state.userName, state.selectedLanguage);
+    }
+
+    // Start confetti
+    createConfetti();
+
+    // Restart button
+    if (elements.restartBtn) {
+        elements.restartBtn.onclick = null;
+        elements.restartBtn.addEventListener('click', () => {
+            // Reset all state
+            state.selectedLanguage = null;
+            state.userName = null;
+            state.enteredCode = null;
+
+            // Reset language buttons
+            elements.langButtons.forEach(btn => btn.classList.remove('selected'));
+
+            // Go back to step 1
+            showStep(1);
+        });
+    }
 }
 
 // ==========================================
 // INITIALIZATION
 // ==========================================
 function init() {
-    // Show first screen
-    showScreen(1);
+    // Initialize background effects
+    initSnow();
+    initGarland();
+    initWinterBackground();
 
-    // Initialize screen 1
-    initScreen1();
-
-    // Language selection listeners (will be re-attached in initScreen1)
-    // Initial attachment
-    elements.langButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const lang = btn.dataset.lang;
-            selectedLanguage = lang;
-
-            // Update UI
-            elements.langButtons.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-
-            // Reset name input
-            elements.nameInput.value = '';
-            elements.nameHint.textContent = '';
-
-            // Transition to screen 2
-            showScreen(2);
-        });
-    });
+    // Start at step 1
+    showStep(1);
+    initStep1();
 }
 
-// Start the app when DOM is loaded
+// Start when DOM is ready
 document.addEventListener('DOMContentLoaded', init);
